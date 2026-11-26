@@ -56,6 +56,33 @@
             to { opacity: 1; transform: translateY(0); }
         }
 
+        /* 月份切換列 */
+        .month-switch {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 5px;
+        }
+        .month-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 8px 10px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .month-btn.active {
+            background: rgba(56, 189, 248, 0.2);
+            color: var(--primary);
+            box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.4);
+        }
+
         /* 頂部日期導航 */
         .day-nav-bar {
             background: var(--bg-card);
@@ -510,14 +537,20 @@
 <body>
 
 <div class="container">
+    <!-- 月份快速切換 -->
+    <div class="month-switch">
+        <button class="month-btn" id="mBtn11" onclick="switchMonth(11)">2026年11月</button>
+        <button class="month-btn" id="mBtn12" onclick="switchMonth(12)">2026年12月</button>
+    </div>
+
     <!-- ================= 分頁 1：每日餐數 ================= -->
     <div id="viewDaily" class="tab-view active">
         <!-- 日期導航 -->
         <div class="day-nav-bar">
             <button class="nav-arrow" onclick="stepDay(-1)">◀</button>
             <div class="day-nav-center">
-                <input type="date" id="datePicker" class="hidden-date-picker" min="2026-11-01" max="2026-11-30" onchange="onPickDate(event)">
-                <div class="day-nav-title" id="navDateTitle">11月19日 (星期四)</div>
+                <input type="date" id="datePicker" class="hidden-date-picker" min="2026-11-01" max="2026-12-31" onchange="onPickDate(event)">
+                <div class="day-nav-title" id="navDateTitle">--</div>
                 <div class="day-nav-sub" id="navDateSub">📅 點擊直接選擇日期</div>
             </div>
             <button class="nav-arrow" onclick="stepDay(1)">▶</button>
@@ -563,7 +596,7 @@
             <label class="rule-item">
                 <div>
                     <strong>黃健 (08:12 上班) 計早餐</strong>
-                    <small>08:12–17:00 涵蓋整個早餐時段；如不食早餐可關閉</small>
+                    <small>08:12 起上班涵蓋早餐時段；如不食早餐可關閉</small>
                 </div>
                 <input type="checkbox" id="rule0812Breakfast" class="switch-input" checked onchange="onRuleChange()">
             </label>
@@ -580,6 +613,13 @@
                     <small>晚餐 18:00 開始，18:00 收工預設不計；如留低食飯可開啟</small>
                 </div>
                 <input type="checkbox" id="rule1800EndDinner" class="switch-input" onchange="onRuleChange()">
+            </label>
+            <label class="rule-item">
+                <div>
+                    <strong>會議 (M) 計入在營用餐</strong>
+                    <small>預設關閉（例如 12/17 活動部 10-14 M）；如留營開會可開啟</small>
+                </div>
+                <input type="checkbox" id="ruleIncludeM" class="switch-input" onchange="onRuleChange()">
             </label>
             <div style="display:flex; justify-content:flex-end; padding-top:4px;">
                 <button class="mini-btn subtle" onclick="resetDayOverrides()">↺ 重設當日手動修改</button>
@@ -619,7 +659,7 @@
     <div id="viewMonthly" class="tab-view">
         <div style="display:flex; justify-content:space-between; align-items:center; padding:0 4px;">
             <div>
-                <h2 style="margin:0; font-size:19px; color:#FBBF24;">📊 2026年11月 餐數總覽</h2>
+                <h2 id="monthlyHeading" style="margin:0; font-size:19px; color:#FBBF24;">📊 2026年12月 餐數總覽</h2>
                 <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">點擊任何一日即跳入查看詳細名單</div>
             </div>
             <button class="mini-btn" onclick="jumpToToday()">📍 返今日</button>
@@ -672,375 +712,88 @@
 <div class="toast" id="toast">已複製報數內容！</div>
 
 <script>
-    // ================= 2026年11月 完整整合更表資料 =================
-    // 已全餐剔除：邱凱敏、葉靖文
-    // 早餐剔除（午餐照計）：黎群娣、王少麗、吳麗貞、陳惠珍、PT(儀)、PT(英姐)
-    const ROSTER_DATA = {
-        1: { dow: "日", camp: "130出16出12出40日", staff: [
-            { name: "李惠卿", dept: "廚房", intervals: [["07:00", "15:48"]] },
-            { name: "吳玉英", dept: "廚房", intervals: [["07:00", "15:48"]] },
-            { name: "黎群娣", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "吳麗貞", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "陳惠珍", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "楊世明", dept: "活動部", intervals: [["08:00", "14:00"]] },
-            { name: "徐妤霖", dept: "活動部", intervals: [["08:00", "16:00"]] },
-            { name: "陳浩賓", dept: "活動部", intervals: [["10:00", "18:00"]] },
-            { name: "陳鎵榮", dept: "活動部", intervals: [["10:00", "18:00"]] }
-        ]},
-        2: { dow: "一", camp: "營期空檔", staff: [
-            { name: "張麗貞", dept: "廚房", intervals: [["09:12", "18:00"]] },
-            { name: "王少麗", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "吳麗貞", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "陳惠珍", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "陳浩賓", dept: "活動部", intervals: [["10:00", "18:00"]] }
-        ]},
-        3: { dow: "二", camp: "營期空檔", staff: [
-            { name: "黃卓勳", dept: "廚房", intervals: [["09:12", "18:00"]] },
-            { name: "黎群娣", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "王少麗", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "陳惠珍", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "楊世明", dept: "活動部", intervals: [["09:00", "17:00"]] },
-            { name: "陳鎵榮", dept: "活動部", intervals: [["10:00", "18:00"]] }
-        ]},
-        4: { dow: "三", camp: "60日100日84入96入", staff: [
-            { name: "黃卓勳", dept: "廚房", intervals: [["09:12", "18:00"]] },
-            { name: "吳玉英", dept: "廚房", intervals: [["09:12", "18:00"]] },
-            { name: "李惠卿", dept: "廚房", intervals: [["13:00", "21:48"]] },
-            { name: "張麗貞", dept: "廚房", intervals: [["13:00", "21:48"]] },
-            { name: "黎群娣", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "吳麗貞", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "楊世明", dept: "活動部", intervals: [["09:00", "17:00"]] },
-            { name: "梁穎琳", dept: "活動部", intervals: [["09:00", "00:00"]], overnight: true },
-            { name: "伍嘉賢", dept: "活動部", intervals: [["10:00", "18:00"]] },
-            { name: "禤卓岐", dept: "活動部", intervals: [["10:00", "00:00"]], overnight: true },
-            { name: "陳鎵榮", dept: "活動部", intervals: [["10:00", "22:00"]] }
-        ]},
-        5: { dow: "四", camp: "84留96留", staff: [
-            { name: "李惠卿", dept: "廚房", intervals: [["07:00", "13:00"], ["15:12", "18:00"]] },
-            { name: "吳玉英", dept: "廚房", intervals: [["07:00", "15:48"]] },
-            { name: "PT(YOYO)", dept: "廚房", intervals: [["07:00", "15:00"]] },
-            { name: "張麗貞", dept: "廚房", intervals: [["13:00", "21:48"]] },
-            { name: "PT(聰)", dept: "廚房", intervals: [["13:00", "21:00"]] },
-            { name: "黎群娣", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "王少麗", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "禤卓岐", dept: "活動部", intervals: [["08:00", "00:00"]], overnight: true },
-            { name: "梁穎琳", dept: "活動部", intervals: [["08:00", "14:00"]] },
-            { name: "伍嘉賢", dept: "活動部", intervals: [["10:00", "18:00"]] },
-            { name: "陳浩賓", dept: "活動部", intervals: [["10:00", "18:00"]] },
-            { name: "徐妤霖", dept: "活動部", intervals: [["10:00", "18:00"]] },
-            { name: "陳鎵榮", dept: "活動部", intervals: [["10:00", "18:00"]] },
-            { name: "楊世明", dept: "活動部", intervals: [["18:00", "00:00"]], overnight: true, note: "日間外出C" }
-        ]},
-        6: { dow: "五", camp: "84出96出180入", staff: [
-            { name: "黃卓勳", dept: "廚房", intervals: [["07:00", "15:48"]] },
-            { name: "李惠卿", dept: "廚房", intervals: [["07:00", "15:48"]] },
-            { name: "張麗貞", dept: "廚房", intervals: [["07:00", "13:00"], ["15:12", "18:00"]] },
-            { name: "PT(JASMINE)", dept: "廚房", intervals: [["13:00", "21:00"]] },
-            { name: "PT(紅姐)", dept: "廚房", intervals: [["18:00", "21:00"]] },
-            { name: "王少麗", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "吳麗貞", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "陳惠珍", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "禤卓岐", dept: "活動部", intervals: [["08:00", "14:00"]] },
-            { name: "楊世明", dept: "活動部", intervals: [["08:00", "18:00"]] },
-            { name: "伍嘉賢", dept: "活動部", intervals: [["10:00", "18:00"]] },
-            { name: "徐妤霖", dept: "活動部", intervals: [["10:00", "00:00"]], overnight: true },
-            { name: "梁穎琳", dept: "活動部", intervals: [["14:00", "00:00"]], overnight: true }
-        ]},
-        7: { dow: "六", camp: "180出40日66入48入", staff: [
-            { name: "黃卓勳", dept: "廚房", intervals: [["07:00", "15:48"]] },
-            { name: "李惠卿", dept: "廚房", intervals: [["07:00", "13:00"], ["15:12", "18:00"]] },
-            { name: "張麗貞", dept: "廚房", intervals: [["07:00", "15:48"]] },
-            { name: "PT(徐玉卿)", dept: "廚房", intervals: [["07:00", "15:00"]] },
-            { name: "PT(JASMINE)", dept: "廚房", intervals: [["13:00", "21:00"]] },
-            { name: "PT(紅姐)", dept: "廚房", intervals: [["18:00", "21:00"]] },
-            { name: "王少麗", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "吳麗貞", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "陳惠珍", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "徐妤霖", dept: "活動部", intervals: [["08:00", "00:00"]], overnight: true },
-            { name: "梁穎琳", dept: "活動部", intervals: [["08:00", "00:00"]], overnight: true }
-        ]},
-        8: { dow: "日", camp: "66出48出180入", staff: [
-            { name: "黃卓勳", dept: "廚房", intervals: [["07:00", "15:48"]] },
-            { name: "李惠卿", dept: "廚房", intervals: [["07:00", "13:00"], ["15:12", "18:00"]] },
-            { name: "吳玉英", dept: "廚房", intervals: [["07:00", "15:48"]] },
-            { name: "PT(YOYO)", dept: "廚房", intervals: [["13:00", "22:00"]] },
-            { name: "PT(JASMINE)", dept: "廚房", intervals: [["13:00", "22:00"]] },
-            { name: "王少麗", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "吳麗貞", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "陳惠珍", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "徐妤霖", dept: "活動部", intervals: [["08:00", "14:00"]] },
-            { name: "梁穎琳", dept: "活動部", intervals: [["08:00", "16:00"]] },
-            { name: "伍嘉賢", dept: "活動部", intervals: [["10:00", "00:00"]], overnight: true },
-            { name: "禤卓岐", dept: "活動部", intervals: [["10:00", "00:00"]], overnight: true },
-            { name: "楊世明", dept: "活動部", intervals: [["10:00", "18:00"]] },
-            { name: "陳鎵榮", dept: "活動部", intervals: [["14:00", "22:00"]] }
-        ]},
-        9: { dow: "一", camp: "180包", staff: [
-            { name: "黃卓勳", dept: "廚房", intervals: [["07:00", "15:48"]] },
-            { name: "李惠卿", dept: "廚房", intervals: [["07:00", "13:00"], ["15:12", "18:00"]] },
-            { name: "吳玉英", dept: "廚房", intervals: [["07:00", "15:48"]] },
-            { name: "PT(YOYO)", dept: "廚房", intervals: [["13:00", "21:00"]] },
-            { name: "PT(紅姐)", dept: "廚房", intervals: [["18:00", "21:00"]] },
-            { name: "黃健", dept: "事務部", intervals: [["08:12", "17:00"]] },
-            { name: "王少麗", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "吳麗貞", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "伍嘉賢", dept: "活動部", intervals: [["08:00", "00:00"]], overnight: true },
-            { name: "禤卓岐", dept: "活動部", intervals: [["08:00", "00:00"]], overnight: true },
-            { name: "陳鎵榮", dept: "活動部", intervals: [["10:00", "18:00"]] }
-        ]},
-        10: { dow: "二", camp: "180包", staff: [
-            { name: "黃卓勳", dept: "廚房", intervals: [["07:00", "15:48"]] },
-            { name: "李惠卿", dept: "廚房", intervals: [["07:00", "13:00"], ["15:12", "18:00"]] },
-            { name: "吳玉英", dept: "廚房", intervals: [["07:00", "15:48"]] },
-            { name: "張麗貞", dept: "廚房", intervals: [["07:00", "15:48"]] },
-            { name: "PT(聰)", dept: "廚房", intervals: [["13:00", "21:00"]] },
-            { name: "PT(紅姐)", dept: "廚房", intervals: [["18:00", "21:00"]] },
-            { name: "黃健", dept: "事務部", intervals: [["08:12", "17:00"]] },
-            { name: "吳麗貞", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "陳惠珍", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "伍嘉賢", dept: "活動部", intervals: [["08:00", "00:00"]], overnight: true },
-            { name: "禤卓岐", dept: "活動部", intervals: [["08:00", "14:00"]] },
-            { name: "徐妤霖", dept: "活動部", intervals: [["10:00", "18:00"]] },
-            { name: "梁穎琳", dept: "活動部", intervals: [["14:00", "00:00"]], overnight: true }
-        ]},
-        11: { dow: "三", camp: "180出50日20日116入", staff: [
-            { name: "黃卓勳", dept: "廚房", intervals: [["07:00", "15:48"]] },
-            { name: "李惠卿", dept: "廚房", intervals: [["07:00", "15:48"]] },
-            { name: "吳玉英", dept: "廚房", intervals: [["07:00", "15:48"]] },
-            { name: "張麗貞", dept: "廚房", intervals: [["07:00", "13:00"], ["15:12", "18:00"]] },
-            { name: "PT(聰)", dept: "廚房", intervals: [["13:00", "21:00"]] },
-            { name: "PT(紅姐)", dept: "廚房", intervals: [["18:00", "21:00"]] },
-            { name: "黃健", dept: "事務部", intervals: [["08:12", "17:00"]] },
-            { name: "王少麗", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "吳麗貞", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "陳惠珍", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "伍嘉賢", dept: "活動部", intervals: [["08:00", "14:00"]] },
-            { name: "梁穎琳", dept: "活動部", intervals: [["08:00", "14:00"]] },
-            { name: "楊世明", dept: "活動部", intervals: [["10:00", "00:00"]], overnight: true },
-            { name: "陳鎵榮", dept: "活動部", intervals: [["10:00", "22:00"]] },
-            { name: "陳浩賓", dept: "活動部", intervals: [["14:00", "00:00"]], overnight: true }
-        ]},
-        12: { dow: "四", camp: "116留", staff: [
-            { name: "吳玉英", dept: "廚房", intervals: [["07:00", "15:48"]] },
-            { name: "張麗貞", dept: "廚房", intervals: [["07:00", "13:00"], ["15:12", "18:00"]] },
-            { name: "PT(徐玉卿)", dept: "廚房", intervals: [["07:00", "15:00"]] },
-            { name: "PT(紅姐)", dept: "廚房", intervals: [["18:00", "21:00"]] },
-            { name: "黃健", dept: "事務部", intervals: [["08:12", "17:00"]] },
-            { name: "黎群娣", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "陳惠珍", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "楊世明", dept: "活動部", intervals: [["08:00", "00:00"]], overnight: true },
-            { name: "陳浩賓", dept: "活動部", intervals: [["08:00", "18:00"]] },
-            { name: "陳鎵榮", dept: "活動部", intervals: [["10:00", "18:00"]] },
-            { name: "徐妤霖", dept: "活動部", intervals: [["14:00", "00:00"]], overnight: true }
-        ]},
-        13: { dow: "五", camp: "116出32入8入", staff: [
-            { name: "黃卓勳", dept: "廚房", intervals: [["07:00", "15:48"]] },
-            { name: "李惠卿", dept: "廚房", intervals: [["07:00", "15:48"]] },
-            { name: "PT(聰)", dept: "廚房", intervals: [["07:00", "15:00"]] },
-            { name: "黃健", dept: "事務部", intervals: [["08:12", "17:00"]] },
-            { name: "王少麗", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "吳麗貞", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "陳惠珍", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "楊世明", dept: "活動部", intervals: [["08:00", "18:00"]] },
-            { name: "徐妤霖", dept: "活動部", intervals: [["08:00", "00:00"]], overnight: true },
-            { name: "伍嘉賢", dept: "活動部", intervals: [["10:00", "18:00"]] }
-        ]},
-        14: { dow: "六", camp: "32出8留40日60入", staff: [
-            { name: "黃卓勳", dept: "廚房", intervals: [["09:12", "18:00"]] },
-            { name: "李惠卿", dept: "廚房", intervals: [["09:12", "18:00"]] },
-            { name: "張麗貞", dept: "廚房", intervals: [["13:00", "21:48"]] },
-            { name: "黎群娣", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "吳麗貞", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "徐妤霖", dept: "活動部", intervals: [["08:00", "20:00"]] },
-            { name: "陳鎵榮", dept: "活動部", intervals: [["10:00", "22:00"]] },
-            { name: "梁穎琳", dept: "活動部", intervals: [["18:00", "00:00"]], overnight: true }
-        ]},
-        15: { dow: "日", camp: "60出8出40日", staff: [
-            { name: "黃卓勳", dept: "廚房", intervals: [["07:00", "15:48"]] },
-            { name: "吳玉英", dept: "廚房", intervals: [["07:00", "15:48"]] },
-            { name: "黎群娣", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "王少麗", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "陳惠珍", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "梁穎琳", dept: "活動部", intervals: [["08:00", "14:00"]] },
-            { name: "陳浩賓", dept: "活動部", intervals: [["10:00", "18:00"]] },
-            { name: "陳鎵榮", dept: "活動部", intervals: [["10:00", "18:00"]] }
-        ]},
-        16: { dow: "一", camp: "營期空檔", staff: [
-            { name: "李惠卿", dept: "廚房", intervals: [["09:12", "18:00"]] },
-            { name: "黃健", dept: "事務部", intervals: [["08:12", "17:00"]] },
-            { name: "王少麗", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "陳惠珍", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "楊世明", dept: "活動部", intervals: [["09:00", "17:00"]] },
-            { name: "陳浩賓", dept: "活動部", intervals: [["10:00", "18:00"]] }
-        ]},
-        17: { dow: "二", camp: "營期空檔", staff: [
-            { name: "張麗貞", dept: "廚房", intervals: [["09:12", "18:00"]] },
-            { name: "黃健", dept: "事務部", intervals: [["08:12", "17:00"]] },
-            { name: "黎群娣", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "吳麗貞", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "陳浩賓", dept: "活動部", intervals: [["10:00", "18:00"]] },
-            { name: "徐妤霖", dept: "活動部", intervals: [["10:00", "18:00"]] }
-        ]},
-        18: { dow: "三", camp: "134入", staff: [
-            { name: "李惠卿", dept: "廚房", intervals: [["09:12", "18:00"]] },
-            { name: "吳玉英", dept: "廚房", intervals: [["13:00", "21:48"]] },
-            { name: "PT(聰)", dept: "廚房", intervals: [["13:00", "21:00"]] },
-            { name: "黃健", dept: "事務部", intervals: [["08:12", "17:00"]] },
-            { name: "王少麗", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "陳惠珍", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "徐妤霖", dept: "活動部", intervals: [["10:00", "00:00"]], overnight: true },
-            { name: "梁穎琳", dept: "活動部", intervals: [["10:00", "18:00"]] },
-            { name: "陳浩賓", dept: "活動部", intervals: [["14:00", "00:00"]], overnight: true }
-        ]},
-        19: { dow: "四", camp: "134留", staff: [
-            { name: "黃卓勳", dept: "廚房", intervals: [["07:00", "15:48"]] },
-            { name: "李惠卿", dept: "廚房", intervals: [["07:00", "15:48"]] },
-            { name: "張麗貞", dept: "廚房", intervals: [["07:00", "13:00"], ["15:12", "18:00"]] },
-            { name: "PT(YOYO)", dept: "廚房", intervals: [["07:00", "15:00"]] },
-            { name: "吳玉英", dept: "廚房", intervals: [["13:00", "21:48"]] },
-            { name: "PT(紅姐)", dept: "廚房", intervals: [["18:00", "21:00"]] },
-            { name: "黃健", dept: "事務部", intervals: [["08:12", "17:00"]] },
-            { name: "王少麗", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "吳麗貞", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "陳惠珍", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "陳浩賓", dept: "活動部", intervals: [["08:00", "14:00"]] },
-            { name: "徐妤霖", dept: "活動部", intervals: [["08:00", "14:00"]] },
-            { name: "禤卓岐", dept: "活動部", intervals: [["10:00", "00:00"]], overnight: true },
-            { name: "陳鎵榮", dept: "活動部", intervals: [["10:00", "00:00"]], overnight: true }
-        ]},
-        20: { dow: "五", camp: "134出144入", staff: [
-            { name: "黃卓勳", dept: "廚房", intervals: [["07:00", "15:48"]] },
-            { name: "李惠卿", dept: "廚房", intervals: [["07:00", "13:00"], ["15:12", "18:00"]] },
-            { name: "吳玉英", dept: "廚房", intervals: [["07:00", "15:48"]] },
-            { name: "張麗貞", dept: "廚房", intervals: [["07:00", "15:48"]] },
-            { name: "PT(聰)", dept: "廚房", intervals: [["13:00", "21:00"]] },
-            { name: "PT(紅姐)", dept: "廚房", intervals: [["18:00", "21:00"]] },
-            { name: "黃健", dept: "事務部", intervals: [["08:12", "17:00"]] },
-            { name: "黎群娣", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "王少麗", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "吳麗貞", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "禤卓岐", dept: "活動部", intervals: [["08:00", "18:00"]] },
-            { name: "陳鎵榮", dept: "活動部", intervals: [["08:00", "22:00"]] },
-            { name: "梁穎琳", dept: "活動部", intervals: [["10:00", "00:00"]], overnight: true },
-            { name: "楊世明", dept: "活動部", intervals: [["14:00", "00:00"]], overnight: true }
-        ]},
-        21: { dow: "六", camp: "144出40日20日30入12入", staff: [
-            { name: "黃卓勳", dept: "廚房", intervals: [["07:00", "15:48"]] },
-            { name: "李惠卿", dept: "廚房", intervals: [["07:00", "13:00"], ["15:12", "18:00"]] },
-            { name: "吳玉英", dept: "廚房", intervals: [["07:00", "15:48"]] },
-            { name: "張麗貞", dept: "廚房", intervals: [["13:00", "21:48"]] },
-            { name: "PT(紅姐)", dept: "廚房", intervals: [["18:00", "21:00"]] },
-            { name: "黎群娣", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "王少麗", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "吳麗貞", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "陳惠珍", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "楊世明", dept: "活動部", intervals: [["08:00", "00:00"]], overnight: true },
-            { name: "梁穎琳", dept: "活動部", intervals: [["08:00", "22:00"]] },
-            { name: "伍嘉賢", dept: "活動部", intervals: [["10:00", "22:00"]] },
-            { name: "陳鎵榮", dept: "活動部", intervals: [["10:00", "22:00"]] },
-            { name: "禤卓岐", dept: "活動部", intervals: [["14:00", "00:00"]], overnight: true }
-        ]},
-        22: { dow: "日", camp: "30出12出40日", staff: [
-            { name: "吳玉英", dept: "廚房", intervals: [["07:00", "15:48"]] },
-            { name: "張麗貞", dept: "廚房", intervals: [["07:00", "15:48"]] },
-            { name: "吳麗貞", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "陳惠珍", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "禤卓岐", dept: "活動部", intervals: [["08:00", "14:00"]] },
-            { name: "楊世明", dept: "活動部", intervals: [["08:00", "18:00"]] },
-            { name: "梁穎琳", dept: "活動部", intervals: [["08:00", "14:00"]] },
-            { name: "陳鎵榮", dept: "活動部", intervals: [["10:00", "16:00"]] }
-        ]},
-        23: { dow: "一", camp: "營期空檔", staff: [
-            { name: "黃健", dept: "事務部", intervals: [["08:12", "17:00"]] },
-            { name: "王少麗", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "楊世明", dept: "活動部", intervals: [["09:00", "17:00"]] },
-            { name: "陳鎵榮", dept: "活動部", intervals: [["10:00", "18:00"]] }
-        ]},
-        24: { dow: "二", camp: "營期空檔", staff: [
-            { name: "黃健", dept: "事務部", intervals: [["08:12", "17:00"]] },
-            { name: "黎群娣", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "吳麗貞", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "陳惠珍", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "伍嘉賢", dept: "活動部", intervals: [["10:00", "18:00"]] },
-            { name: "陳浩賓", dept: "活動部", intervals: [["10:00", "18:00"]] },
-            { name: "徐妤霖", dept: "活動部", intervals: [["10:00", "18:00"]] }
-        ]},
-        25: { dow: "三", camp: "64入 (35入21入)", staff: [
-            { name: "黃卓勳", dept: "廚房", intervals: [["09:12", "18:00"]] },
-            { name: "吳玉英", dept: "廚房", intervals: [["13:00", "21:48"]] },
-            { name: "張麗貞", dept: "廚房", intervals: [["13:00", "21:48"]] },
-            { name: "黃健", dept: "事務部", intervals: [["08:12", "17:00"]] },
-            { name: "黎群娣", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "陳惠珍", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "禤卓岐", dept: "活動部", intervals: [["10:00", "22:00"]] },
-            { name: "楊世明", dept: "活動部", intervals: [["10:00", "22:00"]] },
-            { name: "徐妤霖", dept: "活動部", intervals: [["10:00", "00:00"]], overnight: true },
-            { name: "梁穎琳", dept: "活動部", intervals: [["10:00", "22:00"]] },
-            { name: "陳鎵榮", dept: "活動部", intervals: [["10:00", "22:00"]] }
-        ]},
-        26: { dow: "四", camp: "64留 (35留21留)", staff: [
-            { name: "吳玉英", dept: "廚房", intervals: [["07:00", "15:48"]] },
-            { name: "張麗貞", dept: "廚房", intervals: [["07:00", "13:00"], ["15:12", "18:00"]] },
-            { name: "黃卓勳", dept: "廚房", intervals: [["13:00", "21:48"]] },
-            { name: "黃健", dept: "事務部", intervals: [["08:12", "17:00"]] },
-            { name: "王少麗", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "吳麗貞", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "陳惠珍", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "禤卓岐", dept: "活動部", intervals: [["08:00", "00:00"]] },
-            { name: "徐妤霖", dept: "活動部", intervals: [["08:00", "16:00"]] },
-            { name: "梁穎琳", dept: "活動部", intervals: [["08:00", "00:00"]] },
-            { name: "伍嘉賢", dept: "活動部", intervals: [["10:00", "18:00"]] },
-            { name: "楊世明", dept: "活動部", intervals: [["10:00", "18:00"]] },
-            { name: "陳鎵榮", dept: "活動部", intervals: [["10:00", "16:00"]] },
-            { name: "陳浩賓", dept: "活動部", intervals: [["14:00", "00:00"]], overnight: true }
-        ]},
-        27: { dow: "五", camp: "64出40入", staff: [
-            { name: "吳玉英", dept: "廚房", intervals: [["07:00", "15:48"]] },
-            { name: "張麗貞", dept: "廚房", intervals: [["07:00", "13:00"], ["15:12", "18:00"]] },
-            { name: "黃卓勳", dept: "廚房", intervals: [["13:00", "21:48"]] },
-            { name: "黃健", dept: "事務部", intervals: [["08:12", "17:00"]] },
-            { name: "黎群娣", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "王少麗", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "吳麗貞", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "禤卓岐", dept: "活動部", intervals: [["08:00", "14:00"]] },
-            { name: "陳浩賓", dept: "活動部", intervals: [["08:00", "18:00"]] },
-            { name: "梁穎琳", dept: "活動部", intervals: [["08:00", "14:00"]] },
-            { name: "徐妤霖", dept: "活動部", intervals: [["14:00", "00:00"]], overnight: true }
-        ]},
-        28: { dow: "六", camp: "40出30日50入42入80入7入", staff: [
-            { name: "黃卓勳", dept: "廚房", intervals: [["07:00", "15:48"]] },
-            { name: "張麗貞", dept: "廚房", intervals: [["07:00", "13:00"], ["15:12", "18:00"]] },
-            { name: "吳玉英", dept: "廚房", intervals: [["13:00", "21:00"]] },
-            { name: "PT(聰)", dept: "廚房", intervals: [["13:00", "21:00"]] },
-            { name: "黎群娣", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "王少麗", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "吳麗貞", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "徐妤霖", dept: "活動部", intervals: [["08:00", "18:00"]] },
-            { name: "陳鎵榮", dept: "活動部", intervals: [["10:00", "00:00"]], overnight: true },
-            { name: "梁穎琳", dept: "活動部", intervals: [["14:00", "00:00"]], overnight: true }
-        ]},
-        29: { dow: "日", camp: "50出42出80出7出", staff: [
-            { name: "黃卓勳", dept: "廚房", intervals: [["07:00", "15:48"]] },
-            { name: "吳玉英", dept: "廚房", intervals: [["07:00", "15:48"]] },
-            { name: "張麗貞", dept: "廚房", intervals: [["07:00", "15:48"]] },
-            { name: "PT(JASMINE)", dept: "廚房", intervals: [["07:00", "15:00"]] },
-            { name: "黎群娣", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "王少麗", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "吳麗貞", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "陳惠珍", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "禤卓岐", dept: "活動部", intervals: [["08:00", "17:00"]] },
-            { name: "梁穎琳", dept: "活動部", intervals: [["08:00", "14:00"]] },
-            { name: "陳鎵榮", dept: "活動部", intervals: [["08:00", "14:00"]] }
-        ]},
-        30: { dow: "一", camp: "營期空檔", staff: [
-            { name: "吳玉英", dept: "廚房", intervals: [["09:12", "18:00"]] },
-            { name: "黃健", dept: "事務部", intervals: [["08:12", "17:00"]] },
-            { name: "王少麗", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "陳惠珍", dept: "房務", intervals: [["08:12", "17:00"]], noBreakfast: true },
-            { name: "伍嘉賢", dept: "活動部", intervals: [["10:00", "18:00"]] },
-            { name: "陳浩賓", dept: "活動部", intervals: [["10:00", "18:00"]] },
-            { name: "梁穎琳", dept: "活動部", intervals: [["10:00", "18:00"]] }
-        ]}
+    // ================= 同工部門及早餐設定 =================
+    const STAFF_META = {
+        "黃卓勳": { dept: "廚房" }, "李惠卿": { dept: "廚房" }, "吳玉英": { dept: "廚房" }, "張麗貞": { dept: "廚房" },
+        "PT(徐玉卿)": { dept: "廚房" }, "PT(YOYO)": { dept: "廚房" }, "PT(聰)": { dept: "廚房" },
+        "PT(JASMINE)": { dept: "廚房" }, "PT(紅姐)": { dept: "廚房" },
+        "黃健": { dept: "事務部" },
+        "黎群娣": { dept: "房務", noBreakfast: true }, "王少麗": { dept: "房務", noBreakfast: true },
+        "吳麗貞": { dept: "房務", noBreakfast: true }, "陳惠珍": { dept: "房務", noBreakfast: true },
+        "PT(儀)": { dept: "房務", noBreakfast: true }, "PT(英姐)": { dept: "房務", noBreakfast: true },
+        "伍嘉賢": { dept: "活動部" }, "禤卓岐": { dept: "活動部" }, "楊世明": { dept: "活動部" },
+        "陳浩賓": { dept: "活動部" }, "徐妤霖": { dept: "活動部" }, "梁穎琳": { dept: "活動部" }, "陳鎵榮": { dept: "活動部" }
+    };
+
+    const MONTH_DAYS = { 11: 30, 12: 31 };
+
+    // ================= 2026年11月 & 12月 完整整合更表 =================
+    const ROSTER_BY_MONTH = {
+        11: {
+            1: { dow: "日", camp: "130出16出12出40日", s: [["李惠卿","07:00-15:48"], ["吳玉英","07:00-15:48"], ["黎群娣","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["楊世明","08:00-14:00"], ["徐妤霖","08:00-16:00"], ["陳浩賓","10:00-18:00"], ["陳鎵榮","10:00-18:00"]] },
+            2: { dow: "一", camp: "營期空檔", s: [["張麗貞","09:12-18:00"], ["王少麗","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["陳浩賓","10:00-18:00"]] },
+            3: { dow: "二", camp: "營期空檔", s: [["黃卓勳","09:12-18:00"], ["黎群娣","08:12-17:00"], ["王少麗","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["楊世明","09:00-17:00"], ["陳鎵榮","10:00-18:00"]] },
+            4: { dow: "三", camp: "60日100日84入96入", s: [["黃卓勳","09:12-18:00"], ["吳玉英","09:12-18:00"], ["李惠卿","13:00-21:48"], ["張麗貞","13:00-21:48"], ["黎群娣","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["楊世明","09:00-17:00"], ["梁穎琳","09:00-00:00",{"on":1}], ["伍嘉賢","10:00-18:00"], ["禤卓岐","10:00-00:00",{"on":1}], ["陳鎵榮","10:00-22:00"]] },
+            5: { dow: "四", camp: "84留96留", s: [["李惠卿","07:00-13:00,15:12-18:00"], ["吳玉英","07:00-15:48"], ["PT(YOYO)","07:00-15:00"], ["張麗貞","13:00-21:48"], ["PT(聰)","13:00-21:00"], ["黎群娣","08:12-17:00"], ["王少麗","08:12-17:00"], ["禤卓岐","08:00-00:00",{"on":1}], ["梁穎琳","08:00-14:00"], ["伍嘉賢","10:00-18:00"], ["陳浩賓","10:00-18:00"], ["徐妤霖","10:00-18:00"], ["陳鎵榮","10:00-18:00"], ["楊世明","18:00-00:00",{"on":1,"note":"日間外出C"}]] },
+            6: { dow: "五", camp: "84出96出180入", s: [["黃卓勳","07:00-15:48"], ["李惠卿","07:00-15:48"], ["張麗貞","07:00-13:00,15:12-18:00"], ["PT(JASMINE)","13:00-21:00"], ["PT(紅姐)","18:00-21:00"], ["王少麗","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["禤卓岐","08:00-14:00"], ["楊世明","08:00-18:00"], ["伍嘉賢","10:00-18:00"], ["徐妤霖","10:00-00:00",{"on":1}], ["梁穎琳","14:00-00:00",{"on":1}]] },
+            7: { dow: "六", camp: "180出40日66入48入", s: [["黃卓勳","07:00-15:48"], ["李惠卿","07:00-13:00,15:12-18:00"], ["張麗貞","07:00-15:48"], ["PT(徐玉卿)","07:00-15:00"], ["PT(JASMINE)","13:00-21:00"], ["PT(紅姐)","18:00-21:00"], ["王少麗","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["徐妤霖","08:00-00:00",{"on":1}], ["梁穎琳","08:00-00:00",{"on":1}]] },
+            8: { dow: "日", camp: "66出48出180入", s: [["黃卓勳","07:00-15:48"], ["李惠卿","07:00-13:00,15:12-18:00"], ["吳玉英","07:00-15:48"], ["PT(YOYO)","13:00-22:00"], ["PT(JASMINE)","13:00-22:00"], ["王少麗","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["徐妤霖","08:00-14:00"], ["梁穎琳","08:00-16:00"], ["伍嘉賢","10:00-00:00",{"on":1}], ["禤卓岐","10:00-00:00",{"on":1}], ["楊世明","10:00-18:00"], ["陳鎵榮","14:00-22:00"]] },
+            9: { dow: "一", camp: "180包", s: [["黃卓勳","07:00-15:48"], ["李惠卿","07:00-13:00,15:12-18:00"], ["吳玉英","07:00-15:48"], ["PT(YOYO)","13:00-21:00"], ["PT(紅姐)","18:00-21:00"], ["黃健","08:12-17:00"], ["王少麗","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["伍嘉賢","08:00-00:00",{"on":1}], ["禤卓岐","08:00-00:00",{"on":1}], ["陳鎵榮","10:00-18:00"]] },
+            10: { dow: "二", camp: "180包", s: [["黃卓勳","07:00-15:48"], ["李惠卿","07:00-13:00,15:12-18:00"], ["吳玉英","07:00-15:48"], ["張麗貞","07:00-15:48"], ["PT(聰)","13:00-21:00"], ["PT(紅姐)","18:00-21:00"], ["黃健","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["伍嘉賢","08:00-00:00",{"on":1}], ["禤卓岐","08:00-14:00"], ["徐妤霖","10:00-18:00"], ["梁穎琳","14:00-00:00",{"on":1}]] },
+            11: { dow: "三", camp: "180出50日20日116入", s: [["黃卓勳","07:00-15:48"], ["李惠卿","07:00-15:48"], ["吳玉英","07:00-15:48"], ["張麗貞","07:00-13:00,15:12-18:00"], ["PT(聰)","13:00-21:00"], ["PT(紅姐)","18:00-21:00"], ["黃健","08:12-17:00"], ["王少麗","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["伍嘉賢","08:00-14:00"], ["梁穎琳","08:00-14:00"], ["楊世明","10:00-00:00",{"on":1}], ["陳鎵榮","10:00-22:00"], ["陳浩賓","14:00-00:00",{"on":1}]] },
+            12: { dow: "四", camp: "116留", s: [["吳玉英","07:00-15:48"], ["張麗貞","07:00-13:00,15:12-18:00"], ["PT(徐玉卿)","07:00-15:00"], ["PT(紅姐)","18:00-21:00"], ["黃健","08:12-17:00"], ["黎群娣","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["楊世明","08:00-00:00",{"on":1}], ["陳浩賓","08:00-18:00"], ["陳鎵榮","10:00-18:00"], ["徐妤霖","14:00-00:00",{"on":1}]] },
+            13: { dow: "五", camp: "116出32入8入", s: [["黃卓勳","07:00-15:48"], ["李惠卿","07:00-15:48"], ["PT(聰)","07:00-15:00"], ["黃健","08:12-17:00"], ["王少麗","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["楊世明","08:00-18:00"], ["徐妤霖","08:00-00:00",{"on":1}], ["伍嘉賢","10:00-18:00"]] },
+            14: { dow: "六", camp: "32出8留40日60入", s: [["黃卓勳","09:12-18:00"], ["李惠卿","09:12-18:00"], ["張麗貞","13:00-21:48"], ["黎群娣","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["徐妤霖","08:00-20:00"], ["陳鎵榮","10:00-22:00"], ["梁穎琳","18:00-00:00",{"on":1}]] },
+            15: { dow: "日", camp: "60出8出40日", s: [["黃卓勳","07:00-15:48"], ["吳玉英","07:00-15:48"], ["黎群娣","08:12-17:00"], ["王少麗","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["梁穎琳","08:00-14:00"], ["陳浩賓","10:00-18:00"], ["陳鎵榮","10:00-18:00"]] },
+            16: { dow: "一", camp: "營期空檔", s: [["李惠卿","09:12-18:00"], ["黃健","08:12-17:00"], ["王少麗","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["楊世明","09:00-17:00"], ["陳浩賓","10:00-18:00"]] },
+            17: { dow: "二", camp: "營期空檔", s: [["張麗貞","09:12-18:00"], ["黃健","08:12-17:00"], ["黎群娣","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["陳浩賓","10:00-18:00"], ["徐妤霖","10:00-18:00"]] },
+            18: { dow: "三", camp: "134入", s: [["李惠卿","09:12-18:00"], ["吳玉英","13:00-21:48"], ["PT(聰)","13:00-21:00"], ["黃健","08:12-17:00"], ["王少麗","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["徐妤霖","10:00-00:00",{"on":1}], ["梁穎琳","10:00-18:00"], ["陳浩賓","14:00-00:00",{"on":1}]] },
+            19: { dow: "四", camp: "134留", s: [["黃卓勳","07:00-15:48"], ["李惠卿","07:00-15:48"], ["張麗貞","07:00-13:00,15:12-18:00"], ["PT(YOYO)","07:00-15:00"], ["吳玉英","13:00-21:48"], ["PT(紅姐)","18:00-21:00"], ["黃健","08:12-17:00"], ["王少麗","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["陳浩賓","08:00-14:00"], ["徐妤霖","08:00-14:00"], ["禤卓岐","10:00-00:00",{"on":1}], ["陳鎵榮","10:00-00:00",{"on":1}]] },
+            20: { dow: "五", camp: "134出144入", s: [["黃卓勳","07:00-15:48"], ["李惠卿","07:00-13:00,15:12-18:00"], ["吳玉英","07:00-15:48"], ["張麗貞","07:00-15:48"], ["PT(聰)","13:00-21:00"], ["PT(紅姐)","18:00-21:00"], ["黃健","08:12-17:00"], ["黎群娣","08:12-17:00"], ["王少麗","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["禤卓岐","08:00-18:00"], ["陳鎵榮","08:00-22:00"], ["梁穎琳","10:00-00:00",{"on":1}], ["楊世明","14:00-00:00",{"on":1}]] },
+            21: { dow: "六", camp: "144出40日20日30入12入", s: [["黃卓勳","07:00-15:48"], ["李惠卿","07:00-13:00,15:12-18:00"], ["吳玉英","07:00-15:48"], ["張麗貞","13:00-21:48"], ["PT(紅姐)","18:00-21:00"], ["黎群娣","08:12-17:00"], ["王少麗","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["楊世明","08:00-00:00",{"on":1}], ["梁穎琳","08:00-22:00"], ["伍嘉賢","10:00-22:00"], ["陳鎵榮","10:00-22:00"], ["禤卓岐","14:00-00:00",{"on":1}]] },
+            22: { dow: "日", camp: "30出12出40日", s: [["吳玉英","07:00-15:48"], ["張麗貞","07:00-15:48"], ["吳麗貞","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["禤卓岐","08:00-14:00"], ["楊世明","08:00-18:00"], ["梁穎琳","08:00-14:00"], ["陳鎵榮","10:00-16:00"]] },
+            23: { dow: "一", camp: "營期空檔", s: [["黃健","08:12-17:00"], ["王少麗","08:12-17:00"], ["楊世明","09:00-17:00"], ["陳鎵榮","10:00-18:00"]] },
+            24: { dow: "二", camp: "營期空檔", s: [["黃健","08:12-17:00"], ["黎群娣","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["伍嘉賢","10:00-18:00"], ["陳浩賓","10:00-18:00"], ["徐妤霖","10:00-18:00"]] },
+            25: { dow: "三", camp: "64入 (35入21入)", s: [["黃卓勳","09:12-18:00"], ["吳玉英","13:00-21:48"], ["張麗貞","13:00-21:48"], ["黃健","08:12-17:00"], ["黎群娣","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["禤卓岐","10:00-22:00"], ["楊世明","10:00-22:00"], ["徐妤霖","10:00-00:00",{"on":1}], ["梁穎琳","10:00-22:00"], ["陳鎵榮","10:00-22:00"]] },
+            26: { dow: "四", camp: "64留 (35留21留)", s: [["吳玉英","07:00-15:48"], ["張麗貞","07:00-13:00,15:12-18:00"], ["黃卓勳","13:00-21:48"], ["黃健","08:12-17:00"], ["王少麗","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["禤卓岐","08:00-00:00"], ["徐妤霖","08:00-16:00"], ["梁穎琳","08:00-00:00"], ["伍嘉賢","10:00-18:00"], ["楊世明","10:00-18:00"], ["陳鎵榮","10:00-16:00"], ["陳浩賓","14:00-00:00",{"on":1}]] },
+            27: { dow: "五", camp: "64出40入", s: [["吳玉英","07:00-15:48"], ["張麗貞","07:00-13:00,15:12-18:00"], ["黃卓勳","13:00-21:48"], ["黃健","08:12-17:00"], ["黎群娣","08:12-17:00"], ["王少麗","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["禤卓岐","08:00-14:00"], ["陳浩賓","08:00-18:00"], ["梁穎琳","08:00-14:00"], ["徐妤霖","14:00-00:00",{"on":1}]] },
+            28: { dow: "六", camp: "40出30日50入42入80入7入", s: [["黃卓勳","07:00-15:48"], ["張麗貞","07:00-13:00,15:12-18:00"], ["吳玉英","13:00-21:00"], ["PT(聰)","13:00-21:00"], ["黎群娣","08:12-17:00"], ["王少麗","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["徐妤霖","08:00-18:00"], ["陳鎵榮","10:00-00:00",{"on":1}], ["梁穎琳","14:00-00:00",{"on":1}]] },
+            29: { dow: "日", camp: "50出42出80出7出", s: [["黃卓勳","07:00-15:48"], ["吳玉英","07:00-15:48"], ["張麗貞","07:00-15:48"], ["PT(JASMINE)","07:00-15:00"], ["黎群娣","08:12-17:00"], ["王少麗","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["禤卓岐","08:00-17:00"], ["梁穎琳","08:00-14:00"], ["陳鎵榮","08:00-14:00"]] },
+            30: { dow: "一", camp: "營期空檔", s: [["吳玉英","09:12-18:00"], ["黃健","08:12-17:00"], ["王少麗","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["伍嘉賢","10:00-18:00"], ["陳浩賓","10:00-18:00"], ["梁穎琳","10:00-18:00"]] }
+        },
+        12: {
+            1: { dow: "二", camp: "營期空檔", s: [["黃卓勳","09:12-18:00"], ["黎群娣","08:12-17:00"], ["楊世明","10:00-18:00"], ["陳浩賓","10:00-18:00"], ["梁穎琳","10:00-18:00"], ["陳鎵榮","10:00-18:00"]] },
+            2: { dow: "三", camp: "50日4入72入", s: [["吳玉英","13:00-21:48"], ["張麗貞","09:12-18:00"], ["黃健","08:12-17:00"], ["黎群娣","08:12-17:00"], ["王少麗","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["禤卓岐","10:00-00:00",{"on":1}], ["徐妤霖","10:00-18:00"], ["陳鎵榮","10:00-22:00"]] },
+            3: { dow: "四", camp: "40日4留72留56入", s: [["李惠卿","07:00-15:48"], ["吳玉英","13:00-21:48"], ["張麗貞","07:00-15:48"], ["黃健","08:12-17:00"], ["黎群娣","08:12-17:00"], ["王少麗","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["禤卓岐","08:00-16:00"], ["楊世明","10:00-00:00",{"on":1}], ["徐妤霖","10:00-00:00",{"on":1}], ["陳鎵榮","10:00-18:00"]] },
+            4: { dow: "五", camp: "4出56出72出40黃", s: [["黃卓勳","09:12-18:00"], ["李惠卿","09:12-18:00"], ["吳玉英","09:12-18:00"], ["張麗貞","09:12-18:00"], ["黃健","08:12-17:00"], ["黎群娣","08:12-17:00"], ["王少麗","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["伍嘉賢","10:00-18:00"], ["楊世明","08:00-16:00"], ["陳浩賓","14:00-22:00"], ["徐妤霖","08:00-18:00"], ["梁穎琳","10:00-18:00"]] },
+            5: { dow: "六", camp: "10入", s: [["王少麗","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["楊世明","10:00-18:00"], ["梁穎琳","14:00-00:00",{"on":1}]] },
+            6: { dow: "日", camp: "10出", s: [["黎群娣","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["梁穎琳","08:00-14:00"]] },
+            7: { dow: "一", camp: "營期空檔", s: [["李惠卿","09:12-18:00"], ["黃健","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["禤卓岐","10:00-18:00"], ["楊世明","10:00-18:00"], ["梁穎琳","10:00-18:00"]] },
+            8: { dow: "二", camp: "營期空檔", s: [["李惠卿","09:12-18:00"], ["黎群娣","08:12-17:00"], ["楊世明","10:00-18:00"], ["徐妤霖","10:00-18:00"], ["梁穎琳","10:00-18:00"], ["陳鎵榮","10:00-18:00"]] },
+            9: { dow: "三", camp: "營期空檔", s: [["張麗貞","09:12-18:00"], ["黃健","08:12-17:00"], ["黎群娣","08:12-17:00"], ["禤卓岐","10:00-18:00"], ["楊世明","10:00-18:00"], ["陳浩賓","10:00-18:00"], ["徐妤霖","10:00-18:00"], ["陳鎵榮","10:00-18:00"]] },
+            10: { dow: "四", camp: "營期空檔", s: [["黃健","08:12-17:00"], ["王少麗","08:12-17:00"], ["楊世明","10:00-18:00"], ["陳浩賓","10:00-18:00"], ["徐妤霖","10:00-18:00"], ["梁穎琳","10:00-18:00"], ["陳鎵榮","10:00-18:00"]] },
+            11: { dow: "五", camp: "營期空檔", s: [["黃卓勳","09:12-18:00"], ["李惠卿","09:12-18:00"], ["黃健","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["伍嘉賢","10:00-18:00"], ["禤卓岐","10:00-18:00"], ["陳浩賓","10:00-18:00"], ["梁穎琳","10:00-18:00"], ["陳鎵榮","10:00-18:00"]] },
+            12: { dow: "六", camp: "46入", s: [["張麗貞","09:12-18:00"], ["王少麗","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["禤卓岐","14:00-00:00",{"on":1}], ["楊世明","10:00-18:00"], ["徐妤霖","10:00-18:00"], ["陳鎵榮","10:00-18:00"]] },
+            13: { dow: "日", camp: "46出", s: [["黃卓勳","07:00-15:48"], ["吳玉英","07:00-15:48"], ["王少麗","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["禤卓岐","08:00-18:00"]] },
+            14: { dow: "一", camp: "營期空檔", s: [["李惠卿","09:12-18:00"], ["吳玉英","09:12-18:00"], ["黃健","08:12-17:00"], ["王少麗","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["楊世明","10:00-18:00"], ["梁穎琳","10:00-18:00"], ["陳鎵榮","10:00-18:00"]] },
+            15: { dow: "二", camp: "營期空檔", s: [["吳玉英","09:12-18:00"], ["黎群娣","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["伍嘉賢","10:00-14:00,16:00-18:00",{"m":"14:00-16:00","note":"14-16會議M"}], ["梁穎琳","12:00-18:00",{"note":"10-12外出C"}], ["陳鎵榮","12:00-18:00",{"note":"10-12外出C"}]] },
+            16: { dow: "三", camp: "營期空檔", s: [["李惠卿","09:12-18:00"], ["吳麗貞","08:12-17:00"], ["楊世明","10:00-18:00"], ["梁穎琳","10:00-18:00"], ["陳鎵榮","10:00-18:00"]] },
+            17: { dow: "四", camp: "114入", s: [["黃卓勳","09:12-18:00"], ["黃健","08:12-17:00"], ["黎群娣","08:12-17:00"], ["王少麗","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["伍嘉賢","14:00-18:00",{"m":"10:00-14:00","note":"10-14會議M"}], ["禤卓岐","14:00-00:00",{"on":1,"m":"10:00-14:00","note":"10-14會議M"}], ["楊世明","",{"m":"10:00-14:00","note":"10-14會議M"}], ["徐妤霖","14:00-18:00",{"m":"10:00-14:00","note":"10-14會議M"}], ["梁穎琳","14:00-00:00",{"on":1,"m":"10:00-14:00","note":"10-14會議M"}], ["陳鎵榮","14:00-18:00",{"m":"10:00-14:00","note":"10-14會議M"}]] },
+            18: { dow: "五", camp: "114出36入24入", s: [["李惠卿","07:00-13:00,15:12-18:00"], ["吳玉英","13:00-21:48"], ["張麗貞","07:00-15:48"], ["PT(聰)","07:00-15:00"], ["黃健","08:12-17:00"], ["黎群娣","08:12-17:00"], ["王少麗","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["伍嘉賢","10:00-18:00"], ["禤卓岐","08:00-18:00"], ["徐妤霖","10:00-00:00",{"on":1}], ["梁穎琳","08:00-14:00"]] },
+            19: { dow: "六", camp: "36留24留68入24入", s: [["黃卓勳","07:00-13:00,15:12-18:00"], ["李惠卿","07:00-15:48"], ["吳玉英","13:00-21:48"], ["張麗貞","07:00-15:48"], ["黃健","08:12-12:36"], ["黎群娣","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["楊世明","14:00-22:00"], ["陳浩賓","14:00-00:00",{"on":1,"note":"含訓練帶領P"}], ["徐妤霖","08:00-00:00",{"on":1}], ["梁穎琳","10:00-18:00"]] },
+            20: { dow: "日", camp: "36出24出68出24出", s: [["黃卓勳","07:00-15:48"], ["李惠卿","07:00-15:48"], ["張麗貞","07:00-15:48"], ["黎群娣","08:12-17:00"], ["王少麗","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["楊世明","10:00-18:00"], ["陳浩賓","08:00-14:00",{"note":"含訓練帶領P"}], ["徐妤霖","08:00-14:00"]] },
+            21: { dow: "一", camp: "18入4入", s: [["黃卓勳","09:12-18:00"], ["吳玉英","13:00-21:48"], ["黎群娣","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["伍嘉賢","10:00-18:00"], ["禤卓岐","10:00-22:00"], ["楊世明","10:00-00:00",{"on":1}], ["徐妤霖","10:00-22:00"], ["梁穎琳","10:00-18:00"], ["陳鎵榮","10:00-18:00"]] },
+            22: { dow: "二", camp: "18出4出30入20日", s: [["黃卓勳","09:12-18:00"], ["李惠卿","07:00-15:48"], ["吳玉英","13:00-21:48"], ["黃健","08:12-17:00"], ["王少麗","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["伍嘉賢","10:00-18:00"], ["禤卓岐","10:00-18:00"], ["楊世明","08:00-18:00"], ["陳浩賓","10:00-00:00",{"on":1,"note":"含訓練帶領P"}], ["徐妤霖","10:00-16:00"], ["陳鎵榮","10:00-18:00"]] },
+            23: { dow: "三", camp: "30留8入44入", s: [["黃卓勳","09:12-18:00"], ["李惠卿","07:00-15:48"], ["吳玉英","13:00-21:48"], ["黃健","08:12-17:00"], ["王少麗","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["伍嘉賢","10:00-18:00"], ["禤卓岐","10:00-22:00"], ["陳浩賓","08:00-18:00",{"note":"含訓練帶領P"}], ["梁穎琳","14:00-00:00",{"on":1,"note":"含訓練帶領P"}], ["陳鎵榮","10:00-00:00",{"on":1}]] },
+            24: { dow: "四", camp: "44出8出44出32入", s: [["李惠卿","07:00-15:48"], ["張麗貞","13:00-21:48"], ["黃健","08:12-17:00"], ["黎群娣","08:12-17:00"], ["王少麗","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["禤卓岐","10:00-18:00"], ["楊世明","10:00-18:00"], ["徐妤霖","14:00-00:00",{"on":1}], ["梁穎琳","08:00-14:00"], ["陳鎵榮","08:00-18:00"]] },
+            25: { dow: "五", camp: "32留16入", s: [["黃卓勳","09:12-18:00"], ["李惠卿","07:00-15:48"], ["吳玉英","13:00-21:48"], ["張麗貞","07:00-15:48"], ["黎群娣","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["陳浩賓","10:00-00:00",{"on":1}], ["徐妤霖","08:00-22:00"]] },
+            26: { dow: "六", camp: "32出16出", s: [["吳玉英","07:00-15:48"], ["張麗貞","07:00-15:48"], ["王少麗","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["陳浩賓","08:00-14:00"], ["徐妤霖","10:00-14:00"]] },
+            27: { dow: "日", camp: "營期空檔", s: [] },
+            28: { dow: "一", camp: "20入16入26入", s: [["黃卓勳","09:12-18:00"], ["李惠卿","13:00-21:48"], ["吳玉英","09:12-18:00"], ["黃健","08:12-17:00"], ["王少麗","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["伍嘉賢","10:00-18:00"], ["梁穎琳","14:00-00:00",{"on":1}], ["陳鎵榮","10:00-00:00",{"on":1}]] },
+            29: { dow: "二", camp: "16出20留26留40入", s: [["黃卓勳","09:12-18:00"], ["吳玉英","13:00-21:48"], ["張麗貞","07:00-15:48"], ["黃健","08:12-17:00"], ["黎群娣","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["伍嘉賢","10:00-18:00"], ["禤卓岐","14:00-00:00",{"on":1}], ["陳浩賓","10:00-00:00",{"on":1}], ["梁穎琳","08:00-14:00"], ["陳鎵榮","08:00-18:00"]] },
+            30: { dow: "三", camp: "20出26出40留4入40露", s: [["黃卓勳","07:00-13:00,15:12-18:00"], ["張麗貞","07:00-15:48"], ["黃健","08:12-17:00"], ["黎群娣","08:12-17:00"], ["王少麗","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["禤卓岐","08:00-22:00"], ["楊世明","10:00-00:00",{"on":1}], ["陳浩賓","08:00-18:00"], ["梁穎琳","10:00-18:00"], ["陳鎵榮","10:00-00:00",{"on":1}]] },
+            31: { dow: "四", camp: "4出40露40出", s: [["黃卓勳","09:12-18:00"], ["吳玉英","09:12-18:00"], ["黃健","08:12-17:00"], ["黎群娣","08:12-17:00"], ["王少麗","08:12-17:00"], ["吳麗貞","08:12-17:00"], ["陳惠珍","08:12-17:00"], ["禤卓岐","10:00-18:00"], ["楊世明","08:00-18:00"], ["陳鎵榮","08:00-18:00"]] }
+        }
     };
 
     // ================= 確切用餐時段（分鐘） =================
@@ -1050,33 +803,53 @@
         D: [18 * 60 + 0, 18 * 60 + 45]  // 18:00 - 18:45
     };
 
-    // ================= 狀態與本機儲存 (v4) =================
-    const STORAGE_OVERRIDES = 'smb_meal_overrides_202611_v4';
-    const STORAGE_EXTRAS = 'smb_meal_extras_202611_v4';
+    // ================= 本機儲存（保留 11 月原有紀錄，12 月獨立儲存） =================
     const STORAGE_RULES = 'smb_meal_rules_202611_v4';
 
-    let overrides = JSON.parse(localStorage.getItem(STORAGE_OVERRIDES)) || {};
-    let extras = JSON.parse(localStorage.getItem(STORAGE_EXTRAS)) || {};
-    let rules = JSON.parse(localStorage.getItem(STORAGE_RULES)) || {
-        breakfast0812: true,   // 黃健 08:12 上班涵蓋 08:15-09:00，預設為計
-        lunch1300: false,      // 13:00 上班在 12:15-13:00 之後，預設不計
-        dinner1800End: false   // 18:00 放工在 18:00-18:45 之前，預設不計
+    function getOverridesKey(m) { return `smb_meal_overrides_2026${String(m).padStart(2, '0')}_v4`; }
+    function getExtrasKey(m) { return `smb_meal_extras_2026${String(m).padStart(2, '0')}_v4`; }
+
+    let overridesByMonth = {
+        11: JSON.parse(localStorage.getItem(getOverridesKey(11))) || {},
+        12: JSON.parse(localStorage.getItem(getOverridesKey(12))) || {}
+    };
+    let extrasByMonth = {
+        11: JSON.parse(localStorage.getItem(getExtrasKey(11))) || {},
+        12: JSON.parse(localStorage.getItem(getExtrasKey(12))) || {}
     };
 
-    let currentDay = 19;
+    const savedRules = JSON.parse(localStorage.getItem(STORAGE_RULES)) || {};
+    let rules = {
+        breakfast0812: savedRules.breakfast0812 !== undefined ? savedRules.breakfast0812 : true,
+        lunch1300: !!savedRules.lunch1300,
+        dinner1800End: !!savedRules.dinner1800End,
+        includeM: !!savedRules.includeM
+    };
+
+    let currentMonth = 12;
+    let currentDay = 1;
+    let currentTab = 'Daily';
     let mealFilter = 'ALL'; // 'ALL', 'B', 'L', 'D'
 
     window.onload = () => {
         const now = new Date();
-        if (now.getFullYear() === 2026 && now.getMonth() === 10) {
+        if (now.getFullYear() === 2026 && (now.getMonth() === 10 || now.getMonth() === 11)) {
+            currentMonth = now.getMonth() + 1;
             currentDay = now.getDate();
         }
         document.getElementById('rule0812Breakfast').checked = rules.breakfast0812;
         document.getElementById('rule1300Lunch').checked = rules.lunch1300;
         document.getElementById('rule1800EndDinner').checked = rules.dinner1800End;
+        document.getElementById('ruleIncludeM').checked = rules.includeM;
 
+        updateMonthButtons();
         renderDaily();
     };
+
+    function parseIntervalsStr(str) {
+        if (!str) return [];
+        return str.split(',').map(seg => seg.split('-'));
+    }
 
     function toMin(hhmm, isEnd = false) {
         const [h, m] = hhmm.split(':').map(Number);
@@ -1085,16 +858,14 @@
     }
 
     // 依確切用餐時段 (08:15-09:00 / 12:15-13:00 / 18:00-18:45) 判定早/午/晚餐
-    function calcDefaultMeals(person) {
-        const intervals = person.intervals;
-        const [bStart, bEnd] = MEAL_WINDOWS.B; // 495, 540
-        const [lStart, lEnd] = MEAL_WINDOWS.L; // 735, 780
-        const [dStart, dEnd] = MEAL_WINDOWS.D; // 1080, 1125
+    function calcDefaultMeals(person, activeIntervals) {
+        const [bStart, bEnd] = MEAL_WINDOWS.B;
+        const [lStart, lEnd] = MEAL_WINDOWS.L;
+        const [dStart, dEnd] = MEAL_WINDOWS.D;
 
-        // 早餐：房務 6 人一律不計；其餘檢查上班時段是否與 08:15-09:00 重疊
         let b = false;
         if (!person.noBreakfast) {
-            b = intervals.some(([s, e]) => {
+            b = activeIntervals.some(([s, e]) => {
                 const sm = toMin(s), em = toMin(e, true);
                 if (!rules.breakfast0812 && person.dept === '事務部' && sm >= 492) {
                     return false;
@@ -1103,48 +874,56 @@
             });
         }
 
-        // 午餐：檢查上班時段是否與 12:15-13:00 重疊（13:00 上班預設不計）
-        const l = intervals.some(([s, e]) => {
+        const l = activeIntervals.some(([s, e]) => {
             const sm = toMin(s), em = toMin(e, true);
-            if (rules.lunch1300) {
-                return sm <= lEnd && em > lStart;
-            }
-            return sm < lEnd && em > lStart;
+            return rules.lunch1300 ? (sm <= lEnd && em > lStart) : (sm < lEnd && em > lStart);
         });
 
-        // 晚餐：檢查上班時段是否與 18:00-18:45 重疊（18:00 放工預設不計，18:00 上班計）
-        const d = intervals.some(([s, e]) => {
+        const d = activeIntervals.some(([s, e]) => {
             const sm = toMin(s), em = toMin(e, true);
-            if (rules.dinner1800End) {
-                return sm < dEnd && em >= dStart;
-            }
-            return sm < dEnd && em > dStart;
+            return rules.dinner1800End ? (sm < dEnd && em >= dStart) : (sm < dEnd && em > dStart);
         });
 
         return { B: b, L: l, D: d };
     }
 
-    function getDayMealEntries(day) {
-        const dayObj = ROSTER_DATA[day];
-        const dayOverrides = overrides[day] || {};
-        const dayExtras = extras[day] || [];
+    function getDayMealEntries(month, day) {
+        const dayObj = ROSTER_BY_MONTH[month][day];
+        const dayOverrides = (overridesByMonth[month] && overridesByMonth[month][day]) || {};
+        const dayExtras = (extrasByMonth[month] && extrasByMonth[month][day]) || [];
 
-        const list = dayObj.staff.map(p => {
-            const def = calcDefaultMeals(p);
-            const ov = dayOverrides[p.name] || {};
-            const timeText = p.intervals.map(([s, e]) => `${s}-${e}`).join(' + ') +
-                (p.overnight ? ' 🌙值夜' : '') +
-                (p.note ? ` (${p.note})` : '');
-            return {
-                name: p.name,
-                dept: p.dept,
-                noBreakfast: !!p.noBreakfast,
+        const list = [];
+        dayObj.s.forEach(raw => {
+            const [name, ivStr, opts = {}] = raw;
+            const meta = STAFF_META[name] || { dept: "其他" };
+            const baseIntervals = parseIntervalsStr(ivStr);
+            const mIntervals = parseIntervalsStr(opts.m || "");
+
+            // 如只得會議 M 且未開啟「會議計入在營用餐」，則不列入當日名單
+            const activeIntervals = rules.includeM
+                ? [...mIntervals, ...baseIntervals].sort((a, b) => toMin(a[0]) - toMin(b[0]))
+                : baseIntervals;
+
+            if (activeIntervals.length === 0) return;
+
+            const person = { name, dept: meta.dept, noBreakfast: !!meta.noBreakfast };
+            const def = calcDefaultMeals(person, activeIntervals);
+            const ov = dayOverrides[name] || {};
+
+            const timeText = activeIntervals.map(([s, e]) => `${s}-${e}`).join(' + ') +
+                (opts.on ? ' 🌙值夜' : '') +
+                (opts.note ? ` (${opts.note})` : '');
+
+            list.push({
+                name,
+                dept: meta.dept,
+                noBreakfast: !!meta.noBreakfast,
                 timeText,
                 isExtra: false,
                 B: ov.B !== undefined ? ov.B : def.B,
                 L: ov.L !== undefined ? ov.L : def.L,
                 D: ov.D !== undefined ? ov.D : def.D
-            };
+            });
         });
 
         dayExtras.forEach((ex, idx) => {
@@ -1164,8 +943,28 @@
         return list;
     }
 
-    // ================= 導航與切換 =================
+    // ================= 導航與月份切換 =================
+    function updateMonthButtons() {
+        document.getElementById('mBtn11').classList.toggle('active', currentMonth === 11);
+        document.getElementById('mBtn12').classList.toggle('active', currentMonth === 12);
+    }
+
+    function switchMonth(m) {
+        if (currentMonth === m) return;
+        currentMonth = m;
+        const now = new Date();
+        if (now.getFullYear() === 2026 && now.getMonth() + 1 === m) {
+            currentDay = now.getDate();
+        } else {
+            currentDay = 1;
+        }
+        updateMonthButtons();
+        if (currentTab === 'Monthly') renderMonthly();
+        else renderDaily();
+    }
+
     function switchTab(tab) {
+        currentTab = tab;
         document.getElementById('viewDaily').classList.toggle('active', tab === 'Daily');
         document.getElementById('viewMonthly').classList.toggle('active', tab === 'Monthly');
         document.getElementById('navDaily').classList.toggle('active', tab === 'Daily');
@@ -1177,8 +976,16 @@
 
     function stepDay(delta) {
         currentDay += delta;
-        if (currentDay < 1) currentDay = 30;
-        if (currentDay > 30) currentDay = 1;
+        const maxD = MONTH_DAYS[currentMonth];
+        if (currentDay < 1) {
+            currentMonth = currentMonth === 12 ? 11 : 12;
+            currentDay = MONTH_DAYS[currentMonth];
+            updateMonthButtons();
+        } else if (currentDay > maxD) {
+            currentMonth = currentMonth === 11 ? 12 : 11;
+            currentDay = 1;
+            updateMonthButtons();
+        }
         renderDaily();
     }
 
@@ -1186,8 +993,10 @@
         const val = e.target.value;
         if (!val) return;
         const parts = val.split('-').map(Number);
-        if (parts[2] >= 1 && parts[2] <= 30) {
-            currentDay = parts[2];
+        if (parts[0] === 2026 && (parts[1] === 11 || parts[1] === 12)) {
+            currentMonth = parts[1];
+            currentDay = Math.min(Math.max(1, parts[2]), MONTH_DAYS[currentMonth]);
+            updateMonthButtons();
             renderDaily();
         }
     }
@@ -1199,7 +1008,14 @@
 
     function jumpToToday() {
         const now = new Date();
-        currentDay = (now.getFullYear() === 2026 && now.getMonth() === 10) ? now.getDate() : 19;
+        if (now.getFullYear() === 2026 && (now.getMonth() === 10 || now.getMonth() === 11)) {
+            currentMonth = now.getMonth() + 1;
+            currentDay = now.getDate();
+        } else {
+            currentMonth = 12;
+            currentDay = 1;
+        }
+        updateMonthButtons();
         switchTab('Daily');
     }
 
@@ -1211,8 +1027,10 @@
         rules.breakfast0812 = document.getElementById('rule0812Breakfast').checked;
         rules.lunch1300 = document.getElementById('rule1300Lunch').checked;
         rules.dinner1800End = document.getElementById('rule1800EndDinner').checked;
+        rules.includeM = document.getElementById('ruleIncludeM').checked;
         localStorage.setItem(STORAGE_RULES, JSON.stringify(rules));
-        renderDaily();
+        if (currentTab === 'Monthly') renderMonthly();
+        else renderDaily();
     }
 
     function toggleMealFilter(meal) {
@@ -1227,14 +1045,14 @@
 
     // ================= 渲染每日畫面 =================
     function renderDaily() {
-        const dayObj = ROSTER_DATA[currentDay];
-        const entries = getDayMealEntries(currentDay);
+        const dayObj = ROSTER_BY_MONTH[currentMonth][currentDay];
+        const entries = getDayMealEntries(currentMonth, currentDay);
 
-        document.getElementById('navDateTitle').innerText = `11月${currentDay}日 (星期${dayObj.dow})`;
-        document.getElementById('datePicker').value = `2026-11-${String(currentDay).padStart(2, '0')}`;
+        document.getElementById('navDateTitle').innerText = `${currentMonth}月${currentDay}日 (星期${dayObj.dow})`;
+        document.getElementById('datePicker').value = `2026-${String(currentMonth).padStart(2, '0')}-${String(currentDay).padStart(2, '0')}`;
 
         const now = new Date();
-        const isToday = (now.getFullYear() === 2026 && now.getMonth() === 10 && now.getDate() === currentDay);
+        const isToday = (now.getFullYear() === 2026 && now.getMonth() + 1 === currentMonth && now.getDate() === currentDay);
         document.getElementById('navDateSub').innerText = isToday ? '📍 今日 · 點擊可切換其他日子' : '📅 點擊可直接選擇日期';
         document.getElementById('campInfoText').innerText = dayObj.camp;
 
@@ -1265,7 +1083,8 @@
         listEl.innerHTML = '';
 
         if (filtered.length === 0) {
-            listEl.innerHTML = `<div style="text-align:center; padding:24px 0; color:var(--text-muted); font-size:13px;">此餐暫無同工需要用餐</div>`;
+            const emptyMsg = entries.length === 0 ? '當日暫無同工在營當值' : '此餐暫無同工需要用餐';
+            listEl.innerHTML = `<div style="text-align:center; padding:24px 0; color:var(--text-muted); font-size:13px;">${emptyMsg}</div>`;
             return;
         }
 
@@ -1285,6 +1104,7 @@
                 ? `<button class="m-pill" style="color:var(--danger); border-color:rgba(248,113,113,0.35);" onclick="removeExtraPerson(${item.extraIdx})" title="移除">✕</button>`
                 : '';
 
+            const safeName = item.name.replace(/'/g, "\\'");
             row.innerHTML = `
                 <div class="staff-info">
                     <div class="staff-top">
@@ -1295,9 +1115,9 @@
                     <div class="staff-time">${item.timeText}</div>
                 </div>
                 <div class="meal-toggles">
-                    <button class="m-pill ${item.B ? 'on-b' : ''}" onclick="togglePersonMeal('${item.name}', ${item.isExtra}, ${item.extraIdx ?? -1}, 'B')">早</button>
-                    <button class="m-pill ${item.L ? 'on-l' : ''}" onclick="togglePersonMeal('${item.name}', ${item.isExtra}, ${item.extraIdx ?? -1}, 'L')">午</button>
-                    <button class="m-pill ${item.D ? 'on-d' : ''}" onclick="togglePersonMeal('${item.name}', ${item.isExtra}, ${item.extraIdx ?? -1}, 'D')">晚</button>
+                    <button class="m-pill ${item.B ? 'on-b' : ''}" onclick="togglePersonMeal('${safeName}', ${item.isExtra}, ${item.extraIdx ?? -1}, 'B')">早</button>
+                    <button class="m-pill ${item.L ? 'on-l' : ''}" onclick="togglePersonMeal('${safeName}', ${item.isExtra}, ${item.extraIdx ?? -1}, 'L')">午</button>
+                    <button class="m-pill ${item.D ? 'on-d' : ''}" onclick="togglePersonMeal('${safeName}', ${item.isExtra}, ${item.extraIdx ?? -1}, 'D')">晚</button>
                     ${removeExtraHtml}
                 </div>
             `;
@@ -1307,16 +1127,16 @@
 
     function togglePersonMeal(name, isExtra, extraIdx, mealKey) {
         if (isExtra) {
-            extras[currentDay][extraIdx][mealKey] = !extras[currentDay][extraIdx][mealKey];
-            localStorage.setItem(STORAGE_EXTRAS, JSON.stringify(extras));
+            extrasByMonth[currentMonth][currentDay][extraIdx][mealKey] = !extrasByMonth[currentMonth][currentDay][extraIdx][mealKey];
+            localStorage.setItem(getExtrasKey(currentMonth), JSON.stringify(extrasByMonth[currentMonth]));
         } else {
-            const entries = getDayMealEntries(currentDay);
+            const entries = getDayMealEntries(currentMonth, currentDay);
             const target = entries.find(e => !e.isExtra && e.name === name);
             if (!target) return;
-            if (!overrides[currentDay]) overrides[currentDay] = {};
-            if (!overrides[currentDay][name]) overrides[currentDay][name] = {};
-            overrides[currentDay][name][mealKey] = !target[mealKey];
-            localStorage.setItem(STORAGE_OVERRIDES, JSON.stringify(overrides));
+            if (!overridesByMonth[currentMonth][currentDay]) overridesByMonth[currentMonth][currentDay] = {};
+            if (!overridesByMonth[currentMonth][currentDay][name]) overridesByMonth[currentMonth][currentDay][name] = {};
+            overridesByMonth[currentMonth][currentDay][name][mealKey] = !target[mealKey];
+            localStorage.setItem(getOverridesKey(currentMonth), JSON.stringify(overridesByMonth[currentMonth]));
         }
         renderDaily();
     }
@@ -1325,43 +1145,43 @@
         const input = document.getElementById('extraNameInput');
         const name = input.value.trim();
         if (!name) return;
-        if (!extras[currentDay]) extras[currentDay] = [];
-        extras[currentDay].push({
+        if (!extrasByMonth[currentMonth][currentDay]) extrasByMonth[currentMonth][currentDay] = [];
+        extrasByMonth[currentMonth][currentDay].push({
             name,
             B: mealFilter === 'B',
             L: mealFilter === 'L' || mealFilter === 'ALL',
             D: mealFilter === 'D'
         });
-        localStorage.setItem(STORAGE_EXTRAS, JSON.stringify(extras));
+        localStorage.setItem(getExtrasKey(currentMonth), JSON.stringify(extrasByMonth[currentMonth]));
         input.value = '';
         renderDaily();
         showToast(`已新增「${name}」`);
     }
 
     function removeExtraPerson(idx) {
-        extras[currentDay].splice(idx, 1);
-        localStorage.setItem(STORAGE_EXTRAS, JSON.stringify(extras));
+        extrasByMonth[currentMonth][currentDay].splice(idx, 1);
+        localStorage.setItem(getExtrasKey(currentMonth), JSON.stringify(extrasByMonth[currentMonth]));
         renderDaily();
     }
 
     function resetDayOverrides() {
-        delete overrides[currentDay];
-        delete extras[currentDay];
-        localStorage.setItem(STORAGE_OVERRIDES, JSON.stringify(overrides));
-        localStorage.setItem(STORAGE_EXTRAS, JSON.stringify(extras));
+        delete overridesByMonth[currentMonth][currentDay];
+        delete extrasByMonth[currentMonth][currentDay];
+        localStorage.setItem(getOverridesKey(currentMonth), JSON.stringify(overridesByMonth[currentMonth]));
+        localStorage.setItem(getExtrasKey(currentMonth), JSON.stringify(extrasByMonth[currentMonth]));
         renderDaily();
         showToast('已重設當日為更表預設');
     }
 
     function copyMealReport() {
-        const dayObj = ROSTER_DATA[currentDay];
-        const entries = getDayMealEntries(currentDay);
+        const dayObj = ROSTER_BY_MONTH[currentMonth][currentDay];
+        const entries = getDayMealEntries(currentMonth, currentDay);
         const bNames = entries.filter(e => e.B).map(e => e.name);
         const lNames = entries.filter(e => e.L).map(e => e.name);
         const dNames = entries.filter(e => e.D).map(e => e.name);
 
         const text =
-`📅 11月${currentDay}日 (星期${dayObj.dow}) 同工餐數
+`📅 ${currentMonth}月${currentDay}日 (星期${dayObj.dow}) 同工餐數
 🌅 早餐 (08:15-09:00)：${bNames.length}人${bNames.length ? ' (' + bNames.join('、') + ')' : ''}
 ☀️ 午餐 (12:15-13:00)：${lNames.length}人${lNames.length ? ' (' + lNames.join('、') + ')' : ''}
 🌙 晚餐 (18:00-18:45)：${dNames.length}人${dNames.length ? ' (' + dNames.join('、') + ')' : ''}`;
@@ -1381,16 +1201,18 @@
 
     // ================= 渲染全月總覽 =================
     function renderMonthly() {
+        document.getElementById('monthlyHeading').innerText = `📊 2026年${currentMonth}月 餐數總覽`;
         const tbody = document.getElementById('monthTableBody');
         tbody.innerHTML = '';
 
         let sumB = 0, sumL = 0, sumD = 0;
         const now = new Date();
-        const todayNum = (now.getFullYear() === 2026 && now.getMonth() === 10) ? now.getDate() : -1;
+        const todayNum = (now.getFullYear() === 2026 && now.getMonth() + 1 === currentMonth) ? now.getDate() : -1;
+        const maxD = MONTH_DAYS[currentMonth];
 
-        for (let d = 1; d <= 30; d++) {
-            const dayObj = ROSTER_DATA[d];
-            const entries = getDayMealEntries(d);
+        for (let d = 1; d <= maxD; d++) {
+            const dayObj = ROSTER_BY_MONTH[currentMonth][d];
+            const entries = getDayMealEntries(currentMonth, d);
             const cB = entries.filter(e => e.B).length;
             const cL = entries.filter(e => e.L).length;
             const cD = entries.filter(e => e.D).length;
@@ -1400,7 +1222,7 @@
             if (d === todayNum) tr.className = 'is-today';
             tr.onclick = () => jumpToDay(d);
             tr.innerHTML = `
-                <td class="td-date">11/${String(d).padStart(2,'0')} (${dayObj.dow})</td>
+                <td class="td-date">${currentMonth}/${String(d).padStart(2,'0')} (${dayObj.dow})</td>
                 <td class="td-camp">${dayObj.camp}</td>
                 <td class="${cB ? 'num-b' : 'num-zero'}">${cB}</td>
                 <td class="${cL ? 'num-l' : 'num-zero'}">${cL}</td>
